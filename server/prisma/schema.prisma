@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum FitnessGoal {
+  LOSE_WEIGHT
+  BUILD_MUSCLE
+  MAINTAIN
+  ENDURANCE
+  GENERAL
+}
+
+enum PhotoPose {
+  FRONT
+  SIDE
+  BACK
+}
+
+model User {
+  id                String             @id @default(cuid())
+  email             String             @unique
+  name              String
+  passwordHash      String
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  profile           Profile?
+  workouts          Workout[]
+  nutrition         NutritionEntry[]
+  workoutTemplates  WorkoutTemplate[]
+  bodyWeights       BodyWeightEntry[]
+  progressPhotos    ProgressPhoto[]
+  bodyMeasurements  BodyMeasurement[]
+  personalRecords   PersonalRecord[]
+  weeklyAnalyses    WeeklyAnalysis[]
+}
+
+model Profile {
+  id          String      @id @default(cuid())
+  userId      String      @unique
+  age         Int?
+  heightCm    Float?
+  weightKg    Float?
+  fitnessGoal FitnessGoal @default(GENERAL)
+  calorieGoal Int         @default(2200)
+  proteinGoal Float       @default(150)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Workout {
+  id           String   @id @default(cuid())
+  userId       String
+  exerciseName String
+  sets         Int
+  reps         Int
+  weightKg     Float
+  date         DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+model NutritionEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  date      DateTime
+  calories  Int
+  proteinG  Float
+  carbsG    Float
+  fatsG     Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+model WorkoutTemplate {
+  id        String                    @id @default(cuid())
+  userId    String
+  name      String
+  notes     String?
+  createdAt DateTime                  @default(now())
+  updatedAt DateTime                  @updatedAt
+  user      User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises WorkoutTemplateExercise[]
+
+  @@index([userId])
+}
+
+model WorkoutTemplateExercise {
+  id           String          @id @default(cuid())
+  templateId   String
+  exerciseName String
+  sets         Int
+  reps         Int
+  weightKg     Float?
+  notes        String?
+  order        Int
+  template     WorkoutTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId])
+}
+
+model BodyWeightEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  date      DateTime
+  weightKg  Float
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model ProgressPhoto {
+  id        String    @id @default(cuid())
+  userId    String
+  date      DateTime
+  pose      PhotoPose
+  imageUrl  String    @db.Text
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@index([userId, pose, date])
+}
+
+model BodyMeasurement {
+  id          String   @id @default(cuid())
+  userId      String
+  date        DateTime
+  armsCm      Float?
+  chestCm     Float?
+  waistCm     Float?
+  shouldersCm Float?
+  thighsCm    Float?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model PersonalRecord {
+  id           String   @id @default(cuid())
+  userId       String
+  exerciseName String
+  weightKg     Float
+  reps         Int
+  oneRepMaxKg  Float
+  date         DateTime
+  notes        String?
+  isNewPr      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, exerciseName, date])
+  @@index([userId, isNewPr, date])
+}
+
+model WeeklyAnalysis {
+  id                  String   @id @default(cuid())
+  userId              String
+  weekStart           DateTime
+  weightRateKgPerWeek Float?
+  proteinConsistency  Float
+  workoutConsistency  Float
+  strengthProgression Float
+  summary             String   @db.Text
+  weightTrend         String   @db.Text
+  proteinInsight      String   @db.Text
+  workoutInsight      String   @db.Text
+  strengthInsight     String   @db.Text
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekStart])
+  @@index([userId, weekStart])
+}
